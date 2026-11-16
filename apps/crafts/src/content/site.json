@@ -1,0 +1,37 @@
+{
+  "siteName": "Pillow of Faith Crafts",
+  "siteSlogan": "",
+  "menu": [
+    {
+      "title": "Home",
+      "to": "/"
+    },
+    {
+      "title": "Showcase",
+      "to": "/showcase"
+    },
+    {
+      "title": "FAQ",
+      "to": "/faq"
+    },
+    {
+      "title": "Contact",
+      "to": "/#contact"
+    }
+  ],
+  "redirects": {
+    "/node/3": "/",
+    "/node/4": "/faq",
+    "/node/5": "/items/wildflower-ceramic-mug",
+    "/node/6": "/showcase",
+    "/node/7": "/about",
+    "/node/8": "/items/forest-walk-print",
+    "/node/9": "/items/indigo-macrame-wall-hanging",
+    "/node/10": "/items/botanical-tote-bag",
+    "/node/11": "/items/river-stone-earrings",
+    "/node/12": "/items/sunrise-watercolor",
+    "/home": "/",
+    "/form/contact": "/contact",
+    "/webform/contact": "/contact"
+  }
+}

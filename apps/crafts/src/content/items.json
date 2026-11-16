@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "sunrise-watercolor",
+    "legacyNid": 12,
+    "title": "Sunrise Watercolor",
+    "type": "Painting",
+    "description": "Original watercolor on 140lb cold press paper. Unframed, painted en plein air at the coast.",
+    "price": "$185",
+    "availability": "Available",
+    "medium": "Watercolor",
+    "dimensions": "9\" x 12\"",
+    "image": null
+  },
+  {
+    "slug": "river-stone-earrings",
+    "legacyNid": 11,
+    "title": "River Stone Earrings",
+    "type": "Handcraft",
+    "description": "Sterling silver wire-wrapped river stones collected locally. Each pair is one-of-a-kind, lightweight and comfortable.",
+    "price": "$55",
+    "availability": "Available",
+    "medium": "Sterling Silver",
+    "dimensions": "1.5\" drop",
+    "image": null
+  },
+  {
+    "slug": "botanical-tote-bag",
+    "legacyNid": 10,
+    "title": "Botanical Tote Bag",
+    "type": "Shirt",
+    "description": "Screen-printed canvas tote with original botanical illustration. Heavy-duty 12oz canvas, natural color.",
+    "price": "$35",
+    "availability": "Available",
+    "medium": "Canvas",
+    "dimensions": "15\" x 16\"",
+    "image": null
+  },
+  {
+    "slug": "indigo-macrame-wall-hanging",
+    "legacyNid": 9,
+    "title": "Indigo Macrame Wall Hanging",
+    "type": "Handcraft",
+    "description": "Hand-knotted cotton macrame dyed with natural indigo. Approximately 24 inches wide and 36 inches long including fringe.",
+    "price": "$120",
+    "availability": "Available",
+    "medium": "Cotton Macrame",
+    "dimensions": "24\" x 36\"",
+    "image": null
+  },
+  {
+    "slug": "forest-walk-print",
+    "legacyNid": 8,
+    "title": "Forest Walk Print",
+    "type": "Print",
+    "description": "Limited edition giclee print on archival paper. Inspired by early morning walks through the Pacific Northwest forest.",
+    "price": "$65",
+    "availability": "Available",
+    "medium": "Archival Paper",
+    "dimensions": "9\" x 12\"",
+    "image": null
+  },
+  {
+    "slug": "wildflower-ceramic-mug",
+    "legacyNid": 5,
+    "title": "Wildflower Ceramic Mug",
+    "type": "Cup",
+    "description": "Hand-thrown stoneware mug with a wildflower glaze pattern. Each piece is unique and food-safe. Perfect for your morning ritual.",
+    "price": "$45",
+    "availability": "Available",
+    "medium": "Stoneware Clay",
+    "dimensions": "4\" tall x 3\" wide",
+    "image": null
+  }
+]

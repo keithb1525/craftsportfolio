@@ -1,0 +1,17 @@
+{
+  "name": "craftsportfolio",
+  "private": true,
+  "description": "Frontends and API for pillowoffaithcrafts.com and kbsolutions.dev",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:crafts": "npm run dev -w apps/crafts",
+    "build:crafts": "npm run build -w apps/crafts",
+    "test:api": "npm test --prefix api",
+    "export:crafts": "node tools/export-drupal-content.mjs"
+  },
+  "engines": {
+    "node": ">=20.10.0"
+  }
+}

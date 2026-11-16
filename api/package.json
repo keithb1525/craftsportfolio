@@ -1,0 +1,13 @@
+{
+  "name": "api",
+  "private": true,
+  "description": "Contact + admin API Lambda (Node 22 runtime; uses the AWS SDK v3 bundled in the runtime)",
+  "type": "module",
+  "main": "src/handler.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.10.0"
+  }
+}

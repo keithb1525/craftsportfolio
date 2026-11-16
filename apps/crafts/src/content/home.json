@@ -1,0 +1,17 @@
+{
+  "title": "Art by the Artist",
+  "tagline": "Original works available for sale",
+  "bio": "I have been creating handcrafted art for over a decade, drawing inspiration from the natural landscapes around me.",
+  "heroImages": [],
+  "aboutBg": null,
+  "socialBg": null,
+  "aboutHeading": null,
+  "socialHeading": null,
+  "contactHeading": null,
+  "contactSubtext": null,
+  "socials": {
+    "instagram": "https://instagram.com",
+    "facebook": "https://facebook.com",
+    "pinterest": "https://pinterest.com"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "title": "About the Artist",
+  "intro": "Creating handcrafted works that connect people to the natural world.",
+  "story": "I have been creating handcrafted art for over a decade, drawing inspiration from the natural landscapes around me. What started as a weekend hobby quickly became a calling.",
+  "heroImage": null,
+  "storyBg": null,
+  "materialsBg": null,
+  "stats": {
+    "yearsExperience": 10,
+    "piecesMade": 500,
+    "materialsCount": 12
+  },
+  "materials": [
+    "Stoneware Clay",
+    "Watercolor",
+    "Acrylic",
+    "Cotton Macrame",
+    "Natural Indigo",
+    "Sterling Silver",
+    "Archival Paper",
+    "Beeswax",
+    "Linen"
+  ],
+  "processSteps": []
+}

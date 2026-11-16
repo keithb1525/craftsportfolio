@@ -1,0 +1,65 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import site from './content/site.json'
+import items from './content/items.json'
+import WelcomePageApp from './pages/WelcomePageApp.vue'
+import ShowcaseApp from './pages/ShowcaseApp.vue'
+import ItemApp from './pages/ItemApp.vue'
+import AboutApp from './pages/AboutApp.vue'
+import FaqApp from './pages/FaqApp.vue'
+import ContactPage from './pages/ContactPage.vue'
+import NotFoundPage from './pages/NotFoundPage.vue'
+
+const routes = [
+  { path: '/', name: 'home', component: WelcomePageApp, meta: { title: 'Home' } },
+  { path: '/showcase', name: 'showcase', component: ShowcaseApp, meta: { title: 'Showcase' } },
+  { path: '/about', name: 'about', component: AboutApp, meta: { title: 'About' } },
+  { path: '/faq', name: 'faq', component: FaqApp, meta: { title: 'FAQ' } },
+  { path: '/contact', name: 'contact', component: ContactPage, meta: { title: 'Contact' } },
+  {
+    path: '/items/:slug',
+    name: 'item',
+    component: ItemApp,
+    // Unknown item slugs go to the 404 page instead of rendering an empty item.
+    beforeEnter: to => (items.some(i => i.slug === to.params.slug) ? true : { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
+    meta: { title: 'Item' },
+  },
+  // Admin panel (step 6) is lazy-loaded so visitors never download it.
+  { path: '/admin', name: 'admin', component: () => import('./views/PlaceholderView.vue'), meta: { title: 'Admin', noindex: true } },
+
+  // Old Drupal URLs (/node/N, /home, /form/contact) keep working.
+  ...Object.entries(site.redirects ?? {}).map(([from, to]) => ({ path: from, redirect: to })),
+
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundPage, meta: { title: 'Page not found' } },
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    // Menu "Contact" links to /#contact; wait a tick so the section exists.
+    if (to.hash) return new Promise(resolve => setTimeout(() => resolve({ el: to.hash, behavior: 'smooth' }), 50))
+    return { top: 0 }
+  },
+})
+
+router.afterEach(to => {
+  const item = to.name === 'item' ? items.find(i => i.slug === to.params.slug) : null
+  const page = item?.title ?? to.meta.title
+  document.title = page && to.name !== 'home' ? `${page} | ${site.siteName}` : site.siteName
+
+  // Keep the admin panel out of search engines.
+  let robots = document.querySelector('meta[name="robots"]')
+  if (to.meta.noindex) {
+    if (!robots) {
+      robots = document.createElement('meta')
+      robots.name = 'robots'
+      document.head.appendChild(robots)
+    }
+    robots.content = 'noindex, nofollow'
+  } else if (robots) {
+    robots.remove()
+  }
+})
+
+export default router
