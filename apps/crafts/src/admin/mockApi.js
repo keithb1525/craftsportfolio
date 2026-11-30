@@ -1,0 +1,153 @@
+/**
+ * Local-development fake of the whole backend (contact form + admin API + sign-in).
+ * Enabled by VITE_MOCK_API=true in apps/crafts/.env.local, and only ever in the dev
+ * server: production builds strip it out (see the import.meta.env.DEV guards).
+ *
+ * Sign-in with any email and these passwords to try each screen:
+ *   demo  -> signs straight in
+ *   temp  -> asks you to choose a new password first (invited-user flow)
+ *   mfa   -> asks for an authenticator code (use 123456)
+ *
+ * State is kept in localStorage so a page reload doesn't wipe it.
+ */
+const KEY = 'craftsportfolio-mock-api'
+
+const DEFAULT_STATE = {
+  settings: {
+    open: true,
+    closedMessage: "I'm not taking new requests right now. Please check back soon.",
+    recipients: ['keithb1525@gmail.com'],
+    updatedAt: null,
+    updatedBy: null,
+  },
+  submissions: [],
+}
+
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY))
+    if (saved?.settings && Array.isArray(saved.submissions)) return saved
+  } catch { /* ignore */ }
+  return structuredClone(DEFAULT_STATE)
+}
+
+let state = load()
+const save = () => localStorage.setItem(KEY, JSON.stringify(state))
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+// ------------------------------------------------------------------ contact
+
+export async function mockContactStatus() {
+  await sleep(150)
+  const s = state.settings
+  return { open: s.open, closedMessage: s.open ? '' : s.closedMessage, turnstileSiteKey: null }
+}
+
+export async function mockSubmitContact(payload) {
+  await sleep(400)
+  if (!state.settings.open) {
+    const err = new Error('The contact form is currently closed.')
+    err.status = 403
+    err.closedMessage = state.settings.closedMessage
+    throw err
+  }
+  const createdAt = new Date().toISOString()
+  state.submissions.unshift({
+    id: `${createdAt}_${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`,
+    createdAt,
+    name: payload.name,
+    email: payload.email,
+    subject: payload.subject,
+    message: payload.message,
+    handled: false,
+    handledAt: null,
+    handledBy: null,
+    emailStatus: 'sent',
+  })
+  save()
+  return { ok: true }
+}
+
+// ------------------------------------------------------------------ sign-in
+
+export function createMockCognito() {
+  const tokens = () => ({
+    accessToken: 'mock-access-token',
+    refreshToken: 'mock-refresh-token',
+    expiresAt: Date.now() + 60 * 60 * 1000,
+  })
+  const fail = (message, code) => Object.assign(new Error(message), { code })
+
+  return {
+    async signIn(username, password) {
+      await sleep(300)
+      if (password === 'demo') return { tokens: tokens() }
+      if (password === 'temp') return { challenge: { name: 'NEW_PASSWORD_REQUIRED', session: 'mock', username } }
+      if (password === 'mfa') return { challenge: { name: 'SOFTWARE_TOKEN_MFA', session: 'mock', username } }
+      throw fail('Incorrect email or password.', 'NotAuthorizedException')
+    },
+    async setNewPassword(challenge, newPassword) {
+      await sleep(300)
+      if (newPassword.length < 12) throw fail('That password is too weak. Use at least 12 characters with upper case, lower case and a number.', 'InvalidPasswordException')
+      return { tokens: tokens() }
+    },
+    async submitMfaCode(challenge, code) {
+      await sleep(300)
+      if (code !== '123456') throw fail('That code is not correct. Try the latest one from your authenticator app.', 'CodeMismatchException')
+      return { tokens: tokens() }
+    },
+    async refresh() {
+      await sleep(100)
+      return { ...tokens(), refreshToken: null }
+    },
+    async signOut() {},
+  }
+}
+
+// -------------------------------------------------------------------- admin
+
+/** Same request/response shapes as the real /api/admin/* endpoints. */
+export async function mockAdminRequest(method, path, body) {
+  await sleep(150)
+  const fail = (status, message) => Object.assign(new Error(message), { status })
+
+  if (path === '/api/admin/settings') {
+    if (method === 'GET') return structuredClone(state.settings)
+    if (method === 'PUT') {
+      state.settings = { ...body, updatedAt: new Date().toISOString(), updatedBy: 'mock-admin' }
+      save()
+      return structuredClone(state.settings)
+    }
+  }
+
+  if (path.startsWith('/api/admin/submissions') && method === 'GET') {
+    const url = new URL(path, 'http://x')
+    const limit = Number(url.searchParams.get('limit')) || 25
+    const cursor = url.searchParams.get('cursor')
+    const start = cursor ? Number(cursor) : 0
+    const items = state.submissions.slice(start, start + limit)
+    const next = start + limit
+    return { items: structuredClone(items), nextCursor: next < state.submissions.length ? String(next) : null }
+  }
+
+  const m = /^\/api\/admin\/submissions\/(.+)$/.exec(path)
+  if (m) {
+    const id = decodeURIComponent(m[1])
+    const sub = state.submissions.find(s => s.id === id)
+    if (!sub) throw fail(404, 'Not found.')
+    if (method === 'PATCH') {
+      sub.handled = body.handled
+      sub.handledAt = body.handled ? new Date().toISOString() : null
+      sub.handledBy = body.handled ? 'mock-admin' : null
+      save()
+      return structuredClone(sub)
+    }
+    if (method === 'DELETE') {
+      state.submissions = state.submissions.filter(s => s.id !== id)
+      save()
+      return null
+    }
+  }
+
+  throw fail(404, 'Not found.')
+}

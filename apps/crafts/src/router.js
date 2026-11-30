@@ -23,8 +23,9 @@ const routes = [
     beforeEnter: to => (items.some(i => i.slug === to.params.slug) ? true : { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
     meta: { title: 'Item' },
   },
-  // Admin panel (step 6) is lazy-loaded so visitors never download it.
-  { path: '/admin', name: 'admin', component: () => import('./views/PlaceholderView.vue'), meta: { title: 'Admin', noindex: true } },
+  // Admin panel: loaded on demand so visitors never download it, and kept out of
+  // search engines. "bare" hides the public nav bar and footer.
+  { path: '/admin', name: 'admin', component: () => import('./pages/AdminPage.vue'), meta: { title: 'Admin', noindex: true, bare: true } },
 
   // Old Drupal URLs (/node/N, /home, /form/contact) keep working.
   ...Object.entries(site.redirects ?? {}).map(([from, to]) => ({ path: from, redirect: to })),

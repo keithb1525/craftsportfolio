@@ -1,0 +1,104 @@
+/* Admin panel styles. Loaded only with the lazy-loaded admin page, so visitors never download it. */
+
+.adm {
+  min-height: 100vh;
+  background: #e0f2fe;
+  color: #0f2d4a;
+  font-family: 'Lato', sans-serif;
+}
+
+.adm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #0f2d4a;
+  border-bottom: 1.5px solid #2e86ab;
+  color: #e0f2fe;
+}
+.adm-bar h1 {
+  margin: 0;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: inherit;
+}
+.adm-user { display: flex; align-items: center; gap: 1rem; font-size: 0.9rem; }
+.adm-demo {
+  background: #fef3c7;
+  color: #92400e;
+  text-align: center;
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+
+.adm-main { max-width: 860px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+.adm-card {
+  background: #f0f8ff;
+  border: 1px solid rgba(46, 134, 171, 0.25);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 2px 12px rgba(15, 45, 74, 0.08);
+  margin-bottom: 1.5rem;
+}
+.adm-card h2 { font-family: 'Playfair Display', serif; font-weight: 400; margin-bottom: 0.5rem; }
+.adm-card--narrow { max-width: 420px; margin: 3rem auto; }
+
+.adm-form { display: flex; flex-direction: column; gap: 1.1rem; }
+.adm-field label { margin-bottom: 0.35rem; }
+.adm-hint { font-size: 0.85rem; color: #1e3a5f; opacity: 0.8; margin: 0.3rem 0 0; }
+.adm-field [aria-invalid='true'] { border-color: #b91c1c; box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15); }
+
+.adm-check { display: flex; align-items: flex-start; gap: 0.75rem; }
+.adm-check input[type='checkbox'] { width: 1.3rem; height: 1.3rem; margin-top: 0.15rem; flex-shrink: 0; accent-color: #2e86ab; }
+.adm-check label { margin: 0; font-size: 1rem; }
+
+.adm-btn { border-radius: 50px; padding: 0.7rem 1.6rem; }
+.adm-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.adm-btn--ghost { background: transparent; color: inherit; border: 1.5px solid currentColor; padding: 0.4rem 1rem; }
+.adm-btn--ghost:hover { background: rgba(255, 255, 255, 0.12); }
+.adm-btn--small { padding: 0.35rem 0.9rem; font-size: 0.8rem; }
+.adm-btn--outline { background: transparent; color: #2e86ab; border: 1.5px solid #2e86ab; }
+.adm-btn--outline:hover { background: rgba(46, 134, 171, 0.1); }
+.adm-btn--danger { background: transparent; color: #b91c1c; border: 1.5px solid #b91c1c; }
+.adm-btn--danger:hover { background: rgba(185, 28, 28, 0.08); }
+.adm-link { background: none; color: #2e86ab; padding: 0; text-decoration: underline; font-weight: 400; }
+.adm-link:hover { background: none; transform: none; color: #0e7490; }
+
+.adm-error { color: #b91c1c; margin: 0; }
+.adm-ok { color: #065f46; margin: 0; }
+.adm-notice { background: #fef3c7; color: #92400e; padding: 0.7rem 1rem; border-radius: 10px; margin-bottom: 1rem; }
+
+.adm-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.adm-tabs button {
+  background: transparent;
+  color: #1a5276;
+  border: 1.5px solid #93c5d8;
+  border-radius: 50px;
+  padding: 0.5rem 1.4rem;
+}
+.adm-tabs button[aria-current='page'] { background: #2e86ab; color: #f0f8ff; border-color: #2e86ab; }
+
+.adm-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
+.adm-toolbar label { margin: 0; display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.adm-toolbar select { width: auto; display: inline-block; }
+
+.adm-msg { border-top: 1px solid #bde0f0; padding: 1.25rem 0; }
+.adm-msg:first-of-type { border-top: 0; padding-top: 0; }
+.adm-msg-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+.adm-msg h3 { margin: 0; font-size: 1.05rem; }
+.adm-msg time { font-size: 0.8rem; opacity: 0.75; }
+.adm-msg-from { margin: 0.2rem 0 0.6rem; font-size: 0.9rem; }
+.adm-msg-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 0.9rem; line-height: 1.7; }
+.adm-msg-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.adm-msg--handled .adm-msg-body, .adm-msg--handled h3 { opacity: 0.6; }
+
+.adm-badge { display: inline-block; border-radius: 50px; font-size: 0.7rem; letter-spacing: 1px; text-transform: uppercase; padding: 0.15rem 0.6rem; margin-left: 0.5rem; font-weight: 600; vertical-align: middle; }
+.adm-badge--ok { background: #d1fae5; color: #065f46; }
+.adm-badge--warn { background: #fee2e2; color: #991b1b; }
+.adm-badge--new { background: #dbeafe; color: #1e40af; }
+
+.adm-empty { text-align: center; padding: 2rem 0; opacity: 0.8; font-style: italic; }

@@ -1,8 +1,8 @@
 /**
  * Contact API client.
  *
- * API contract (implemented by the Lambda in step 5, served at /api/* through
- * CloudFront on the same domain, so no CORS is needed):
+ * API contract (implemented by the Lambda, served at /api/* through CloudFront
+ * on the same domain, so no CORS is needed):
  *
  *   GET /api/contact/status
  *     200 { open: boolean, closedMessage: string, turnstileSiteKey: string | null }
@@ -20,8 +20,9 @@
  *     429 { error: string }                    rate limited
  *     5xx                                      server problem
  *
- * Local dev without a backend: set VITE_CONTACT_MOCK=open or =closed in
- * apps/crafts/.env.local to fake the API.
+ * Local dev without a backend: set VITE_MOCK_API=true in apps/crafts/.env.local.
+ * The fake API is shared with the admin page, so closing the form there is
+ * reflected here, and messages sent here show up in the admin Messages list.
  */
 
 const TIMEOUT_MS = 10000
@@ -34,9 +35,6 @@ export class ContactError extends Error {
     this.closedMessage = closedMessage
   }
 }
-
-const MOCK = import.meta.env.DEV ? import.meta.env.VITE_CONTACT_MOCK : undefined
-const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 const DEFAULT_STATUS = { open: true, closedMessage: '', turnstileSiteKey: null }
 
@@ -56,11 +54,10 @@ export function getContactStatus() {
 }
 
 async function fetchStatus() {
-  if (MOCK) {
-    await sleep(200)
-    return MOCK === 'closed'
-      ? { open: false, closedMessage: "I'm not taking new requests right now. Please check back soon.", turnstileSiteKey: null }
-      : DEFAULT_STATUS
+  if (import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true') {
+    // The fake can change while the page is open (admin toggles the form), so don't cache it.
+    statusPromise = null
+    return (await import('../admin/mockApi.js')).mockContactStatus()
   }
   const res = await fetch('/api/contact/status', {
     headers: { Accept: 'application/json' },
@@ -76,10 +73,12 @@ async function fetchStatus() {
 }
 
 export async function submitContact(payload) {
-  if (MOCK) {
-    await sleep(500)
-    if (MOCK === 'closed') throw new ContactError('The contact form is currently closed.', { status: 403 })
-    return { ok: true }
+  if (import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true') {
+    try {
+      return await (await import('../admin/mockApi.js')).mockSubmitContact(payload)
+    } catch (err) {
+      throw new ContactError(err.message, { status: err.status ?? 0, closedMessage: err.closedMessage ?? null })
+    }
   }
 
   let res

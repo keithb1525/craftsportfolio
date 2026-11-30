@@ -1,11 +1,13 @@
 <template>
   <div id="page-builder">
-    <a href="#main-content" class="skip-link">Skip to content</a>
-    <NavBar :menu-items="site.menu" />
+    <template v-if="!$route.meta.bare">
+      <a href="#main-content" class="skip-link">Skip to content</a>
+      <NavBar :menu-items="site.menu" />
+    </template>
     <div id="main-content" tabindex="-1">
       <RouterView />
     </div>
-    <FooterComponent />
+    <FooterComponent v-if="!$route.meta.bare" />
   </div>
 </template>
 
