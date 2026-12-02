@@ -1,0 +1,110 @@
+name: Deploy crafts site
+
+# Builds and deploys pillowoffaithcrafts on every push to main that touches the
+# site or API. Infrastructure is managed separately in the aws-terraform repo;
+# this workflow only ships code.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/crafts/**"
+      - "api/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-crafts.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write # lets GitHub sign in to AWS with a short-lived token (no stored keys)
+  contents: read
+
+# Never run two deploys at once; a newer push waits for the current one.
+concurrency:
+  group: deploy-crafts
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  # Values from the aws-terraform outputs (accounts/pillowoffaithcrafts-site).
+  # None of these are secrets.
+  AWS_DEPLOY_ROLE_ARN: arn:aws:iam::519041484329:role/pillowoffaithcrafts-site-deploy
+  SITE_BUCKET: pillowoffaithcrafts-site-519041484329
+  CLOUDFRONT_DISTRIBUTION_ID: E3KURJU77U199V
+  CLOUDFRONT_DOMAIN: d2yljmlq9nuou4.cloudfront.net
+  LAMBDA_FUNCTION_NAME: pillowoffaithcrafts-api
+  # Baked into the site at build time. Public by design: the browser needs it to sign in.
+  VITE_COGNITO_CLIENT_ID: 7kn1o24gff07h7rdassk707cpa
+  VITE_COGNITO_REGION: us-east-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # same major version as the Lambda runtime
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test API
+        run: npm run test:api
+
+      - name: Build site
+        run: npm run build:crafts
+
+      - name: Package API
+        run: |
+          cd api
+          zip -qr ../api.zip package.json src
+          cd ..
+          unzip -l api.zip
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # API first, so a new site never calls an old API.
+      - name: Deploy API
+        run: |
+          aws lambda update-function-code \
+            --function-name "$LAMBDA_FUNCTION_NAME" \
+            --zip-file fileb://api.zip \
+            --query 'LastModified' --output text
+          aws lambda wait function-updated --function-name "$LAMBDA_FUNCTION_NAME"
+
+      - name: Upload site
+        run: |
+          # Hashed files never change, so browsers and CloudFront may keep them for a year.
+          # Old ones are kept, so visitors with a page already open don't break mid-session.
+          aws s3 sync apps/crafts/dist/assets "s3://$SITE_BUCKET/assets" \
+            --cache-control "public, max-age=31536000, immutable"
+          # Everything else (index.html etc.) is re-checked on every visit.
+          aws s3 sync apps/crafts/dist "s3://$SITE_BUCKET" \
+            --exclude "assets/*" --delete \
+            --cache-control "no-cache"
+
+      - name: Clear CDN cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "/*" \
+            --query 'Invalidation.Id' --output text
+
+      # Warnings only: a failure here doesn't undo the deploy, it just flags it.
+      - name: Smoke test
+        run: |
+          base="https://$CLOUDFRONT_DOMAIN"
+          sleep 20 # give the cache clear a moment
+          curl -fsS -o /dev/null -w "home: %{http_code}\n" "$base/" \
+            || echo "::warning::Home page check failed"
+          curl -fsS -w "\napi status: %{http_code}\n" "$base/api/contact/status" \
+            || echo "::warning::API status check failed"
