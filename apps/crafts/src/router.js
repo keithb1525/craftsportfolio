@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import site from './content/site.json'
-import items from './content/items.json'
+import { craftItems, loadContent } from './api/content.js'
 import WelcomePageApp from './pages/WelcomePageApp.vue'
 import ShowcaseApp from './pages/ShowcaseApp.vue'
 import ItemApp from './pages/ItemApp.vue'
@@ -20,7 +20,7 @@ const routes = [
     name: 'item',
     component: ItemApp,
     // Unknown item slugs go to the 404 page instead of rendering an empty item.
-    beforeEnter: to => (items.some(i => i.slug === to.params.slug) ? true : { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
+    beforeEnter: async to => (await loadContent(), craftItems.value.some(i => i.slug === to.params.slug) ? true : { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') } }),
     meta: { title: 'Item' },
   },
   // Admin panel: loaded on demand so visitors never download it, and kept out of
@@ -45,7 +45,8 @@ const router = createRouter({
 })
 
 router.afterEach(to => {
-  const item = to.name === 'item' ? items.find(i => i.slug === to.params.slug) : null
+  if (!to.meta.bare) void loadContent()
+  const item = to.name === 'item' ? craftItems.value.find(i => i.slug === to.params.slug) : null
   const page = item?.title ?? to.meta.title
   document.title = page && to.name !== 'home' ? `${page} | ${site.siteName}` : site.siteName
 
