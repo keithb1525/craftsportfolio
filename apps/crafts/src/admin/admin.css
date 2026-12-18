@@ -102,3 +102,17 @@
 .adm-badge--new { background: #dbeafe; color: #1e40af; }
 
 .adm-empty { text-align: center; padding: 2rem 0; opacity: 0.8; font-style: italic; }
+
+.adm { background: #f6f1e8; color: #282a22; }
+.adm-bar { background: #30372b; color: #fff9ee; border-color: #a99069; }
+.adm-card { background: #fffcf5; border-color: #ded5c3; }
+.workshop-kicker { margin: 0; color: #635437; letter-spacing: .14em; text-transform: uppercase; font-size: .75rem; font-weight: 700; }
+.workshop-list { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+.workshop .adm-btn { background: #46543a; color: white; }
+.workshop .workshop-outline { background: #fffcf5; border: 1px solid #746747; color: #30372b; }
+.workshop-fields { border: 1px solid #ded5c3; border-radius: 1rem; padding: 1rem; display: grid; gap: .85rem; min-inline-size: 0; }
+.workshop-fields legend { padding: 0 .5rem; font-weight: 700; }
+.workshop label > span { display: block; margin-bottom: .25rem; }
+.workshop textarea, .workshop input:not([type='checkbox']), .workshop select { width: 100%; min-width: 0; }
+.workshop-choice { display: flex; gap: .55rem; align-items: center; }
+.workshop-preview { width: min(100%, 22rem); max-height: 18rem; object-fit: contain; align-self: start; border-radius: .6rem; }

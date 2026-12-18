@@ -4,8 +4,8 @@
     <!-- key: re-mount when arriving from a different item so the subject updates -->
     <ContactSection
       :key="subject"
-      heading="Get in Touch"
-      subtext="Interested in a piece or a commission? Send a message and I'll get back to you soon."
+      :heading="text.heading || 'Get in Touch'"
+      :subtext="text.subtext || 'Interested in a piece or a commission? Send a message.'"
       :initial-subject="subject"
     />
   </main>
@@ -13,10 +13,12 @@
 
 <script setup>
 import { computed } from 'vue'
+import { pageText } from '../api/content.js'
 import { useRoute } from 'vue-router'
 import ContactSection from '../components/ContactSection.vue'
 
 const route = useRoute()
+const text = pageText('contact')
 // "Request an Order" passes ?subject=Order request: <item>. Cap length defensively.
 const subject = computed(() => String(route.query.subject ?? '').slice(0, 150))
 </script>

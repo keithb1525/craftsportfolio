@@ -16,6 +16,7 @@
  */
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
+import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { SESv2Client } from '@aws-sdk/client-sesv2'
 import { SSMClient, GetParametersCommand } from '@aws-sdk/client-ssm'
 import { createApp } from './app.js'
@@ -59,7 +60,23 @@ async function init() {
   const turnstileSecret = env.TURNSTILE_SECRET_PARAM ? secrets[env.TURNSTILE_SECRET_PARAM] : ''
   const turnstileOn = Boolean(env.TURNSTILE_SITE_KEY && turnstileSecret)
 
+  const bucket = env.CRAFTS_MEDIA_BUCKET
+  const s3 = bucket ? new S3Client({ region }) : null
+  const target = id => ({ Bucket: bucket, Key: 'editor-private/crafts/' + id + '.jpg' })
   return createApp({
+    media: s3 && {
+      put: (id, Body) => s3.send(new PutObjectCommand({ ...target(id), Body, ContentType: 'image/jpeg' })),
+      remove: id => s3.send(new DeleteObjectCommand(target(id))),
+      async read(id) {
+        try {
+          const { Body } = await s3.send(new GetObjectCommand(target(id)))
+          return await Body.transformToByteArray()
+        } catch (err) {
+          if (err.name === 'NoSuchKey' || err.$metadata?.httpStatusCode === 404) return null
+          throw err
+        }
+      },
+    },
     store: createDynamoStore({ doc, tableName: env.TABLE_NAME }),
     mailer: createSesMailer({
       ses: new SESv2Client({ region }),

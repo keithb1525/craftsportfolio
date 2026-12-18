@@ -17,7 +17,7 @@
       <div class="hero-overlay">
         <h1>{{ title }}</h1>
         <p class="tagline">{{ tagline }}</p>
-        <a href="#contact" class="cta-btn">Get in Touch</a>
+        <div class="craft-hero-actions"><RouterLink to="/showcase" class="cta-btn">View the showcase</RouterLink><a href="#contact" class="cta-btn craft-secondary">Ask about custom work</a></div>
       </div>
     </section>
 
@@ -26,7 +26,8 @@
       <div class="about-inner">
         <h2>{{ aboutHeading }}</h2>
         <!-- bio is authored in the repo's content JSON (trusted), not user input -->
-        <p v-html="bio"></p>
+        <p v-if="text.bio" style="white-space: pre-wrap">{{ text.bio }}</p>
+        <p v-else v-html="bio"></p>
       </div>
     </section>
 
@@ -48,12 +49,15 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { pageText } from '../api/content.js'
 import home from '../content/home.json'
 import ContactSection from '../components/ContactSection.vue'
 import { PLACEHOLDERS, tintedBg } from '../utils/images.js'
 
-const title   = home.title ?? 'Art by the Artist'
-const tagline = home.tagline ?? 'Original works available for sale'
+const text = pageText('home')
+const title = computed(() => text.value.title ?? home.title ?? 'Pillow of Faith Crafts')
+const tagline = computed(() => text.value.tagline ?? home.tagline ?? 'Handmade and custom crafts')
 const bio     = home.bio ?? ''
 
 const images = [...(home.heroImages ?? [])]
@@ -66,10 +70,10 @@ const socials = [
   { label: 'Pinterest', icon: '📌', url: home.socials?.pinterest },
 ].filter(s => s.url)
 
-const aboutHeading   = home.aboutHeading   ?? 'About the Artist'
+const aboutHeading = computed(() => text.value.aboutHeading ?? home.aboutHeading ?? 'About the Maker')
 const socialHeading  = home.socialHeading  ?? 'Follow the Work'
-const contactHeading = home.contactHeading ?? 'Commission or Purchase'
-const contactSubtext = home.contactSubtext ?? 'Interested in a piece? Reach out directly.'
+const contactHeading = computed(() => text.value.contactHeading ?? home.contactHeading ?? 'Custom inquiries')
+const contactSubtext = computed(() => text.value.contactSubtext ?? home.contactSubtext ?? 'Interested in a piece? Reach out directly.')
 
 const aboutBgStyle  = tintedBg(home.aboutBg,  'rgba(224,242,254,0.95)')
 const socialBgStyle = tintedBg(home.socialBg, 'rgba(14,116,144,0.85)')
@@ -272,4 +276,8 @@ const socialBgStyle = tintedBg(home.socialBg, 'rgba(14,116,144,0.85)')
   .collage { grid-template-columns: 1fr; }
   .collage-col { display: none; }
 }
+.craft-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .65rem; }
+.craft-hero-actions .cta-btn { background: #43543b; color: #fffdf4; box-shadow: none; animation: none; }
+.craft-hero-actions .craft-secondary { background: #fffdf4; color: #30372b; }
+.welcome, .about { background-color: #f7f1e7; }
 </style>

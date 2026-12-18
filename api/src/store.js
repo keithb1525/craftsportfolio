@@ -12,6 +12,7 @@ import {
   GetCommand, PutCommand, UpdateCommand, QueryCommand, DeleteCommand,
 } from '@aws-sdk/lib-dynamodb'
 
+const CONTENT_KEY = { pk: 'CONTENT', sk: 'SITE' }
 const SETTINGS_KEY = { pk: 'SETTINGS', sk: 'SETTINGS' }
 const isMissing = err => err?.name === 'ConditionalCheckFailedException'
 
@@ -19,6 +20,25 @@ export function createDynamoStore({ doc, tableName }) {
   const TableName = tableName
 
   return {
+    async getSiteContent() {
+      const { Item } = await doc.send(new GetCommand({ TableName, Key: CONTENT_KEY, ConsistentRead: true }))
+      return Item?.content ?? null
+    },
+
+    async putSiteContent(content, expected) {
+      try {
+        await doc.send(new PutCommand({
+          TableName, Item: { ...CONTENT_KEY, revision: content.revision, content },
+          ConditionExpression: expected === 0 ? 'attribute_not_exists(pk)' : 'revision = :expected',
+          ...(expected === 0 ? {} : { ExpressionAttributeValues: { ':expected': expected } }),
+        }))
+        return true
+      } catch (err) {
+        if (isMissing(err)) return false
+        throw err
+      }
+    },
+
     async getSettings() {
       const { Item } = await doc.send(new GetCommand({ TableName, Key: SETTINGS_KEY }))
       if (!Item) return null

@@ -77,6 +77,26 @@ export function createCognito({ region, clientId, fetchImpl = (...a) => fetch(..
   }
 
   return {
+    async beginReset(username) {
+      try {
+        await call('ForgotPassword', { ClientId: clientId, Username: username })
+      } catch (err) {
+        // Keep responses for unknown and unverified accounts indistinguishable.
+        if (!['UserNotFoundException', 'InvalidParameterException', 'NotAuthorizedException'].includes(err.code)) throw err
+      }
+    },
+
+    async finishReset(username, code, password) {
+      try {
+        await call('ConfirmForgotPassword', { ClientId: clientId, Username: username, ConfirmationCode: code, Password: password })
+      } catch (err) {
+        if (['CodeMismatchException', 'ExpiredCodeException', 'UserNotFoundException'].includes(err.code)) {
+          throw new AuthError('That reset code is invalid or expired. Request a new code.', err.code)
+        }
+        throw err
+      }
+    },
+
     async signIn(username, password) {
       const data = await call('InitiateAuth', {
         AuthFlow: 'USER_PASSWORD_AUTH',
