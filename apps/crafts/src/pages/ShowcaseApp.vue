@@ -8,7 +8,7 @@
     <section class="showcase-grid" aria-label="Items">
       <p v-if="!cards.length" class="showcase-loading">New pieces coming soon.</p>
       <article v-for="item in cards" :key="item.slug" class="item-card">
-        <div class="item-card-image" :style="{ backgroundImage: `url(${item.image})` }" role="img" :aria-label="item.name">
+        <div class="item-card-image" :style="{ backgroundImage: `url(${item.image})` }" role="img" :aria-label="item.alt || item.name">
           <span v-if="item.type" class="item-type-badge">{{ item.type }}</span>
         </div>
         <div class="item-card-body">
@@ -28,22 +28,25 @@
 
 <script setup>
 import showcase from '../content/showcase.json'
-import items from '../content/items.json'
+import { computed } from 'vue'
+import { craftItems, pageText } from '../api/content.js'
 import ContactSection from '../components/ContactSection.vue'
 import { PLACEHOLDERS, img, tintedBg } from '../utils/images.js'
 
-const title = showcase.title ?? 'Our Collection'
-const intro = showcase.intro || 'Explore our handcrafted works — each piece made with care and intention.'
+const text = pageText('showcase')
+const title = computed(() => text.value.title ?? showcase.title ?? 'Our Collection')
+const intro = computed(() => text.value.intro || showcase.intro || 'Explore our handcrafted works, each piece made with care.')
 const heroBgStyle = tintedBg(showcase.heroImage, 'rgba(15,45,74,0.72)')
 
 // items.json is already sorted newest first (same order as the Drupal view).
-const cards = items.map(i => ({
+const cards = computed(() => craftItems.value.map(i => ({
   slug: i.slug,
   name: i.title,
   type: i.type ?? '',
   description: i.description ?? '',
   image: img(i.image, PLACEHOLDERS.card),
-}))
+  alt: i.alt,
+})))
 
 const truncate = (text, limit = 120) =>
   text.length > limit ? text.slice(0, limit).trimEnd() + '…' : text

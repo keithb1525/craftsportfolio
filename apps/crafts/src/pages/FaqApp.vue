@@ -44,13 +44,15 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { pageText } from '../api/content.js'
 import faq from '../content/faq.json'
 import ContactSection from '../components/ContactSection.vue'
 import { tintedBg } from '../utils/images.js'
 
-const title = faq.title ?? 'Frequently Asked Questions'
-const intro = faq.intro || 'Everything you need to know about ordering, shipping, and commissions.'
+const text = pageText('faq')
+const title = computed(() => text.value.title ?? faq.title ?? 'Frequently Asked Questions')
+const intro = computed(() => text.value.intro || faq.intro || 'Common questions about custom crafts.')
 const faqs  = faq.items ?? []
 const heroBgStyle = tintedBg(faq.heroImage, 'rgba(15,45,74,0.7)')
 

@@ -13,7 +13,8 @@
         <span class="section-label">The Artist</span>
         <h2>My Story</h2>
         <!-- story is authored in the repo's content JSON (trusted), not user input -->
-        <p v-if="story" v-html="story"></p>
+        <p v-if="text.story" style="white-space: pre-wrap">{{ text.story }}</p>
+        <p v-else-if="story" v-html="story"></p>
         <div v-if="stats.length" class="about-stats">
           <div class="stat" v-for="s in stats" :key="s.label">
             <span class="stat-value">{{ s.value }}</span>
@@ -54,12 +55,15 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { pageText } from '../api/content.js'
 import about from '../content/about.json'
 import ContactSection from '../components/ContactSection.vue'
 import { PLACEHOLDERS, img, tintedBg } from '../utils/images.js'
 
-const name    = about.title ?? 'About the Artist'
-const tagline = about.intro ?? ''
+const text = pageText('about')
+const name = computed(() => text.value.title ?? about.title ?? 'About the Maker')
+const tagline = computed(() => text.value.intro ?? about.intro ?? '')
 const story   = about.story ?? ''
 
 const heroStyle = {

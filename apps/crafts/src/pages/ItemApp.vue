@@ -2,7 +2,7 @@
   <main v-if="item" class="item-page">
 
     <section class="item-hero">
-      <div class="item-image" :style="{ backgroundImage: `url(${image})` }" role="img" :aria-label="item.title"></div>
+      <div class="item-image" :style="{ backgroundImage: `url(${image})` }" role="img" :aria-label="item.alt || item.title"></div>
     </section>
 
     <section class="item-detail">
@@ -30,7 +30,7 @@
           </div>
         </div>
 
-        <RouterLink :to="orderLink" class="order-btn">Request an Order</RouterLink>
+        <RouterLink :to="orderLink" class="order-btn">Ask about this piece</RouterLink>
       </div>
     </section>
 
@@ -40,13 +40,13 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import items from '../content/items.json'
+import { craftItems } from '../api/content.js'
 import { PLACEHOLDERS, img } from '../utils/images.js'
 
 const route = useRoute()
 
 // The router already sends unknown slugs to the 404 page.
-const item = computed(() => items.find(i => i.slug === route.params.slug))
+const item = computed(() => craftItems.value.find(i => i.slug === route.params.slug))
 
 const image        = computed(() => img(item.value?.image, PLACEHOLDERS.wide))
 const availability = computed(() => item.value?.availability ?? 'Available')
