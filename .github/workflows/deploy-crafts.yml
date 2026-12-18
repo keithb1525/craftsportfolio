@@ -1,18 +1,10 @@
 name: Deploy crafts site
 
-# Builds and deploys pillowoffaithcrafts on every push to main that touches the
-# site or API. Infrastructure is managed separately in the aws-terraform repo;
-# this workflow only ships code.
+# First deploy: dispatch manually from main after the rollout checks are approved.
+# Automatic deployments stay off during preview testing.
+# Infrastructure changes remain in aws-terraform.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "apps/crafts/**"
-      - "api/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/deploy-crafts.yml"
   workflow_dispatch:
 
 permissions:
@@ -39,6 +31,7 @@ env:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -55,6 +48,9 @@ jobs:
 
       - name: Test API
         run: npm run test:api
+
+      - name: Test deployment checks
+        run: node --test tools/smoke-crafts.test.mjs
 
       - name: Build site
         run: npm run build:crafts
@@ -99,12 +95,5 @@ jobs:
             --paths "/*" \
             --query 'Invalidation.Id' --output text
 
-      # Warnings only: a failure here doesn't undo the deploy, it just flags it.
       - name: Smoke test
-        run: |
-          base="https://$CLOUDFRONT_DOMAIN"
-          sleep 20 # give the cache clear a moment
-          curl -fsS -o /dev/null -w "home: %{http_code}\n" "$base/" \
-            || echo "::warning::Home page check failed"
-          curl -fsS -w "\napi status: %{http_code}\n" "$base/api/contact/status" \
-            || echo "::warning::API status check failed"
+        run: node tools/smoke-crafts.mjs "https://$CLOUDFRONT_DOMAIN"
