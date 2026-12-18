@@ -153,3 +153,7 @@ export async function getAccessToken() {
 
 /** Force a refresh even if the token looks valid (the server rejected it). */
 export const forceRefresh = refreshNow
+
+export const requestPasswordReset = async email => (await getClient()).beginReset(email.trim().toLowerCase())
+export const confirmPasswordReset = async (email, code, password) =>
+  (await getClient()).finishReset(email.trim().toLowerCase(), code.trim(), password)

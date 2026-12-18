@@ -34,9 +34,9 @@ async function send(method, path, body, token) {
 
 async function request(method, path, body) {
   if (import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true') {
-    const { mockAdminRequest } = await import('./mockApi.js')
+    const { mockAdminRequest, mockEditorRequest } = await import('./mockApi.js')
     try {
-      return await mockAdminRequest(method, path, body)
+      return path === '/api/admin/content' ? mockEditorRequest(method, body) : await mockAdminRequest(method, path, body)
     } catch (err) {
       throw new ApiError(err.message, { status: err.status })
     }
@@ -79,3 +79,22 @@ export const setHandled = (id, handled) =>
 
 export const deleteSubmission = id =>
   request('DELETE', `/api/admin/submissions/${encodeURIComponent(id)}`)
+
+export const getContent = () => request('GET', '/api/admin/content')
+export const saveContent = edit => request('PUT', '/api/admin/content', edit)
+export async function getEditorPhoto(id) {
+  if (import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true') {
+    const { mockEditorPhoto } = await import('./mockApi.js')
+    return mockEditorPhoto(id)
+  }
+  const path = `/api/admin/content/photo/${encodeURIComponent(id)}`
+  let res = await send('GET', path, undefined, await getAccessToken())
+  if (res.status === 401) res = await send('GET', path, undefined, await forceRefresh())
+  if (!res.ok || res.headers.get('content-type') !== 'image/jpeg') throw new ApiError('Photo unavailable.')
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result)
+    reader.onerror = reject
+    res.blob().then(blob => reader.readAsDataURL(blob), reject)
+  })
+}
