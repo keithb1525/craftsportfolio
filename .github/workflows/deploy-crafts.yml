@@ -85,7 +85,7 @@ jobs:
             --cache-control "public, max-age=31536000, immutable"
           # Everything else (index.html etc.) is re-checked on every visit.
           aws s3 sync apps/crafts/dist "s3://$SITE_BUCKET" \
-            --exclude "assets/*" --delete \
+            --exclude "assets/*" --exclude "editor-private/*" --delete \
             --cache-control "no-cache"
 
       - name: Clear CDN cache
