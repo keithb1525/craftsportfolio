@@ -15,6 +15,7 @@
  * Event format: Lambda function URL / API Gateway HTTP API payload v2.0.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createContent } from './content.js'
 import { validateContact, validateSettings } from './validate.js'
 
 const MAX_BODY_BYTES = 16 * 1024
@@ -27,6 +28,7 @@ const CLOSED_ERROR = 'The contact form is currently closed.'
 
 export function createApp({
   store,
+  media = null,
   mailer,
   verifyToken,
   verifyTurnstile = null, // null = Turnstile off
@@ -35,6 +37,7 @@ export function createApp({
   log = defaultLog,
   rate = DEFAULT_RATE,
 }) {
+  const content = createContent({ store, media, json, log })
   const defaults = {
     open: true,
     closedMessage: '',
@@ -216,6 +219,11 @@ export function createApp({
     const method = event.requestContext?.http?.method ?? 'GET'
     const path = (event.rawPath ?? '/').replace(/\/+$/, '') || '/'
 
+    if (path === '/api/content') {
+      return method === 'GET' ? content.publicContent() : methodNotAllowed('GET')
+    }
+    const publicPhoto = /^\/api\/content\/photo\/([^/]+)$/.exec(path)
+    if (publicPhoto) return method === 'GET' ? content.photo(publicPhoto[1], false) : methodNotAllowed('GET')
     if (path === '/api/contact/status') {
       return method === 'GET' ? contactStatus() : methodNotAllowed('GET')
     }
@@ -227,6 +235,13 @@ export function createApp({
       const admin = await requireAdmin(event, ctx)
       if (!admin) return json(401, { error: 'Unauthorized' })
 
+      if (path === '/api/admin/content') {
+        if (method === 'GET') return json(200, await content.get())
+        if (method === 'PUT') return content.save(event)
+        return methodNotAllowed('GET, PUT')
+      }
+      const adminPhoto = /^\/api\/admin\/content\/photo\/([^/]+)$/.exec(path)
+      if (adminPhoto) return method === 'GET' ? content.photo(adminPhoto[1], true) : methodNotAllowed('GET')
       if (path === '/api/admin/settings') {
         if (method === 'GET') return adminGetSettings()
         if (method === 'PUT') return adminPutSettings(event, ctx, admin)
