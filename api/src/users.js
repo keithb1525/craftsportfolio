@@ -86,6 +86,7 @@ export function createUsers({ directory, store, now, log, json, parseJsonBody, m
         return json(400, { error: badEmail, fields: ['email'] })
       }
 
+      let resendAddress
       if (resendId !== null) {
         if (!USER_ID.test(resendId) || resendId === admin.subject) {
           return json(400, { error: 'Select a different pending invitation.' })
@@ -96,6 +97,7 @@ export function createUsers({ directory, store, now, log, json, parseJsonBody, m
           || inviteAddress(target.email) !== email) {
           return json(409, { error: 'That matching invitation is no longer pending. Refresh the user list.' })
         }
+        resendAddress = target.email
       }
 
       if (!(await allowEmail(email))) return json(429, { error: 'Invitation limit reached. Try again next hour.' })
@@ -103,7 +105,7 @@ export function createUsers({ directory, store, now, log, json, parseJsonBody, m
       if (resendId === null) {
         await directory.invite(email)
       } else {
-        await directory.resend(resendId)
+        await directory.resend(resendAddress)
       }
       log('info', resendId === null ? 'admin_user_invited' : 'admin_user_invite_resent', {
         reqId: ctx.reqId, by: admin.subject, destinationHash: hash(email),

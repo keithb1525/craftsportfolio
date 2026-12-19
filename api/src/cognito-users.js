@@ -35,9 +35,11 @@ export function createCognitoUsers({ client, userPoolId: UserPoolId }) {
         DesiredDeliveryMediums: ['EMAIL'], ForceAliasCreation: false,
       }))
     },
-    async resend(Username) {
+    async resend(email) {
+      // AdminCreateUser uses the sign-in identifier for this email-only pool.
+      // The caller has just checked its pending account by immutable ID.
       await client.send(new AdminCreateUserCommand({
-        UserPoolId, Username, MessageAction: 'RESEND', DesiredDeliveryMediums: ['EMAIL'],
+        UserPoolId, Username: email, MessageAction: 'RESEND', DesiredDeliveryMediums: ['EMAIL'],
       }))
     },
   }
