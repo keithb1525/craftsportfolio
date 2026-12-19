@@ -184,22 +184,36 @@ export function mockPublicContent() {
   const { pages, galleryManaged, items } = state.content
   return { pages, galleryManaged, items: items.filter(i => i.published) }
 }
-export const mockEditorPhoto = id => state.content.items.find(i => i.photoId === id)?.preview || ''
+export const mockEditorPhoto = id => state.content.items.find(i => i.photoId === id)?.preview
+  || Object.values(state.content.pages).find(section => section.photoId === id)?.preview || ''
 export function mockEditorRequest(method, edit) {
   if (method === 'GET') return structuredClone(state.content)
   if (edit.revision !== state.content.revision) throw Object.assign(new Error('Another edit was saved first.'), { status: 409 })
   const { kind, page, slug, fields, photo, removePhoto, published, removeItem } = edit
   const current = state.content
-  if (kind === 'page') current.pages[page] = Object.fromEntries(Object.entries(fields).filter(([,v]) => v))
-  else {
+  if (kind === 'page') {
+    const old = current.pages[page] ?? {}
+    const next = Object.fromEntries(Object.entries(fields).filter(([,v]) => Array.isArray(v) || (typeof v === 'string' && v.trim())))
+    for (const key of ['items','materials','processSteps']) if (!Object.hasOwn(next,key) && Array.isArray(old[key])) next[key] = old[key]
+    if (photo) {
+      next.photoId = crypto.randomUUID()
+      next.preview = 'data:image/jpeg;base64,' + photo
+    } else if (!removePhoto && old.photoId) {
+      next.photoId = old.photoId
+      next.preview = old.preview
+      next.photoAlt ||= old.photoAlt
+    }
+    if (removePhoto) delete next.photoAlt
+    current.pages[page] = next
+  } else {
     const index = current.items.findIndex(i => i.slug === slug)
     if (removeItem) current.items.splice(index, 1)
     else {
       const old = current.items[index]
       const photoId = photo ? crypto.randomUUID() : removePhoto ? null : old?.photoId
       const preview = photo ? 'data:image/jpeg;base64,' + photo : removePhoto ? '' : old?.preview
-      const { title, type, description, price, availability, alt } = fields
-      const item = { slug, title, type, description, price, availability, alt, photoId, preview, published }
+      const { title, type, description, price, availability, alt, medium, dimensions } = fields
+      const item = { slug, title, type, description, price, availability, alt, medium, dimensions, photoId, preview, published }
       if (index < 0) current.items.unshift(item)
       else current.items[index] = item
       if (published) current.galleryManaged = true

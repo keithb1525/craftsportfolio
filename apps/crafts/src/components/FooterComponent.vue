@@ -2,16 +2,20 @@
   <footer class="footer">
     <div class="footer-container">
       <p v-if="slogan" class="footer-slogan">{{ slogan }}</p>
-      <p>&copy; {{ year }} {{ siteName }}. All rights reserved.</p>
+      <p>&copy; {{ year }} {{ siteName }}. {{ text.footerRights || 'All rights reserved.' }}</p>
     </div>
   </footer>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import site from '../content/site.json'
+import { pageText } from '../api/content.js'
 
-const siteName = site.siteName
-const slogan = site.siteSlogan
+const text = pageText('site')
+const siteName = computed(() => text.value.name || text.value.brandLine
+  ? [text.value.name || 'Pillow of Faith', text.value.brandLine || 'Crafts'].join(' ') : site.siteName)
+const slogan = computed(() => text.value.footerSlogan || site.siteSlogan)
 const year = new Date().getFullYear()
 </script>
 

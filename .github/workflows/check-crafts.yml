@@ -25,6 +25,8 @@ jobs:
         run: npm ci
       - name: Test API
         run: npm run test:api
+      - name: Test public showcase
+        run: node --test tools/showcase-catalog.test.mjs
       - name: Test deployment checks
         run: node --test tools/smoke-crafts.test.mjs
       - name: Build Crafts

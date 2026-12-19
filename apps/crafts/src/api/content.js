@@ -27,3 +27,14 @@ export const craftItems = computed(() => !state.value.galleryManaged ? sampleIte
     ...item,
     image: item.preview || (item.photoId ? `/api/content/photo/${item.photoId}` : null),
   })))
+
+// Public page images share the published-photo route with showcase images.
+export function pagePhoto(section) {
+  const text = pageText(section)
+  return computed(() => {
+    const saved = text.value
+    if (import.meta.env.DEV && import.meta.env.VITE_MOCK_API === 'true' &&
+        saved.preview?.startsWith('data:image/jpeg;base64,')) return saved.preview
+    return /^[a-f0-9-]{36}$/.test(saved.photoId ?? '') ? '/api/content/photo/' + saved.photoId : ''
+  })
+}

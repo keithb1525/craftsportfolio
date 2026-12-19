@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import site from './content/site.json'
-import { craftItems, loadContent } from './api/content.js'
+import { craftItems, loadContent, pageText } from './api/content.js'
 import WelcomePageApp from './pages/WelcomePageApp.vue'
 import ShowcaseApp from './pages/ShowcaseApp.vue'
 import ItemApp from './pages/ItemApp.vue'
@@ -45,10 +45,18 @@ const router = createRouter({
 })
 
 router.afterEach(to => {
-  if (!to.meta.bare) void loadContent()
-  const item = to.name === 'item' ? craftItems.value.find(i => i.slug === to.params.slug) : null
-  const page = item?.title ?? to.meta.title
-  document.title = page && to.name !== 'home' ? `${page} | ${site.siteName}` : site.siteName
+  function setTitle() {
+    const header = pageText('site').value
+    const name = header.name || header.brandLine
+      ? [header.name || 'Pillow of Faith', header.brandLine || 'Crafts'].join(' ') : site.siteName
+    const item = to.name === 'item' ? craftItems.value.find(i => i.slug === to.params.slug) : null
+    const page = item?.title ?? to.meta.title
+    document.title = page && to.name !== 'home' ? `${page} | ${name}` : name
+  }
+  setTitle()
+  if (!to.meta.bare) void loadContent().then(() => {
+    if (router.currentRoute.value.fullPath === to.fullPath) setTitle()
+  })
 
   // Keep the admin panel out of search engines.
   let robots = document.querySelector('meta[name="robots"]')
