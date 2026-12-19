@@ -28,4 +28,7 @@ jobs:
       - name: Test deployment checks
         run: node --test tools/smoke-crafts.test.mjs
       - name: Build Crafts
+        env:
+          # Build-only placeholder. The manual deploy uses the real public client ID.
+          VITE_COGNITO_CLIENT_ID: ci-layout-check-only
         run: npm run build:crafts
