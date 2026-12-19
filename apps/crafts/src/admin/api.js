@@ -56,7 +56,8 @@ async function request(method, path, body) {
   if (res.ok) return data
 
   const message =
-    res.status === 400 ? data.error || 'Please check the highlighted fields.'
+    /^\/api\/admin\/users(?:[/?]|$)/.test(path) && typeof data.error === 'string' ? data.error
+    : res.status === 400 ? data.error || 'Please check the highlighted fields.'
     : res.status === 404 ? 'That item no longer exists.'
     : res.status === 429 ? 'Too many requests. Please wait a moment and try again.'
     : res.status >= 500 ? 'Something went wrong on the server. Please try again.'
@@ -98,3 +99,10 @@ export async function getEditorPhoto(id) {
     res.blob().then(blob => reader.readAsDataURL(blob), reject)
   })
 }
+
+const USERS = '/api/admin/users'
+export const listAdminUsers = ({ cursor } = {}) =>
+  request('GET', cursor ? `${USERS}?${new URLSearchParams({ cursor })}` : USERS)
+export const inviteAdminUser = email => request('POST', USERS, { email })
+export const resendAdminInvite = (id, email) =>
+  request('POST', `${USERS}/${encodeURIComponent(id)}/resend`, { email })
