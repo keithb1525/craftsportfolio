@@ -21,6 +21,7 @@ const DEFAULT_STATE = {
     updatedBy: null,
   },
   submissions: [],
+  adminUsers: [{ id: 'mock-admin', email: 'owner@example.com', role: 'admin', status: 'active', isCurrent: true, canResend: false }],
   content: { revision: 0, pages: {}, items: [], galleryManaged: false },
 }
 
@@ -113,6 +114,30 @@ export function createMockCognito() {
 export async function mockAdminRequest(method, path, body) {
   await sleep(150)
   const fail = (status, message) => Object.assign(new Error(message), { status })
+
+  const url = new URL(path, 'http://x')
+  if (url.pathname === '/api/admin/users') {
+    if (method === 'GET') {
+      const start = Number(url.searchParams.get('cursor')) || 0
+      const end = start + 25
+      return { items: structuredClone(state.adminUsers.slice(start, end)), nextCursor: end < state.adminUsers.length ? String(end) : null }
+    }
+    if (method === 'POST') {
+      const email = body.email?.trim().toLowerCase()
+      if (!email || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) throw fail(400, 'Enter one valid email address.')
+      if (state.adminUsers.some(u => u.email === email)) throw fail(409, 'An account already exists for that email.')
+      state.adminUsers.unshift({ id: crypto.randomUUID(), role: 'admin', email, status: 'invited', canResend: true, isCurrent: false })
+      save()
+      return { invitationRequested: true }
+    }
+  }
+  const invite = /^\/api\/admin\/users\/([^/]+)\/resend$/.exec(url.pathname)
+  if (invite && method === 'POST') {
+    const user = state.adminUsers.find(u => u.id === decodeURIComponent(invite[1]))
+    if (!user) throw fail(404, 'That invitation no longer exists.')
+    if (!user.canResend || user.email !== body.email) throw fail(409, 'That matching invitation is no longer pending.')
+    return { invitationRequested: true }
+  }
 
   if (path === '/api/admin/settings') {
     if (method === 'GET') return structuredClone(state.settings)

@@ -11,11 +11,14 @@
  *   GET    /api/admin/submissions?limit=&cursor=
  *   PATCH  /api/admin/submissions/:id     { handled: boolean }
  *   DELETE /api/admin/submissions/:id
+ *   GET/POST /api/admin/users
+ *   POST   /api/admin/users/:id/resend
  *
  * Event format: Lambda function URL / API Gateway HTTP API payload v2.0.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createContent } from './content.js'
+import { createUsers } from './users.js'
 import { validateContact, validateSettings } from './validate.js'
 
 const MAX_BODY_BYTES = 16 * 1024
@@ -29,6 +32,7 @@ const CLOSED_ERROR = 'The contact form is currently closed.'
 export function createApp({
   store,
   media = null,
+  userDirectory = null,
   mailer,
   verifyToken,
   verifyTurnstile = null, // null = Turnstile off
@@ -38,6 +42,7 @@ export function createApp({
   rate = DEFAULT_RATE,
 }) {
   const content = createContent({ store, media, json, log })
+  const users = createUsers({ directory: userDirectory, store, now, log, json, parseJsonBody, methodNotAllowed })
   const defaults = {
     open: true,
     closedMessage: '',
@@ -149,7 +154,7 @@ export function createApp({
     if (!m) return null
     try {
       const claims = await verifyToken(m[1])
-      return { id: claims.username ?? claims.sub }
+      return { id: claims.username ?? claims.sub, subject: claims.sub }
     } catch (err) {
       log('warn', 'admin_auth_failed', { reqId: ctx.reqId, reason: err.message })
       return null
@@ -234,6 +239,14 @@ export function createApp({
     if (path === '/api/admin' || path.startsWith('/api/admin/')) {
       const admin = await requireAdmin(event, ctx)
       if (!admin) return json(401, { error: 'Unauthorized' })
+
+      if (path === '/api/admin/users') return users(event, ctx, admin, { method, resendId: null })
+      const resend = /^\/api\/admin\/users\/([^/]+)\/resend$/.exec(path)
+      if (resend) {
+        let resendId
+        try { resendId = decodeURIComponent(resend[1]) } catch { resendId = '' }
+        return users(event, ctx, admin, { method, resendId })
+      }
 
       if (path === '/api/admin/content') {
         if (method === 'GET') return json(200, await content.get())
