@@ -99,3 +99,125 @@ test('deleting a piece deletes the associated photo reference and stored bytes',
   assert.equal(photos.size, 0)
   assert.equal((await send('/api/content/photo/' + id)).statusCode, 404)
 })
+
+const pageEdit = (page, revision, fields, extras) => ({ kind: 'page', page, revision, fields, ...extras })
+
+test('admin can publish ordered FAQ entries and intentionally clear the list', async () => {
+  const { edit, send } = setup()
+  const items = [
+    { question: '  Where can I send an idea? ', answer: 'Use our contact form.\nInclude details.' },
+    { question: 'Can I ask about a piece?', answer: 'Yes. Open the item and follow the inquiry link.', internal: 'Discard this' },
+  ]
+  assert.equal((await edit(pageEdit('faq', 0, { items }), false)).statusCode, 401)
+  assert.equal((await edit(pageEdit('faq', 0, { title: 'Questions', items }))).statusCode, 200)
+  const faq = (await send('/api/content')).body
+  assert.deepEqual(JSON.parse(faq).pages.faq, {
+    title: 'Questions',
+    items: [
+      { question: 'Where can I send an idea?', answer: 'Use our contact form.\nInclude details.' },
+      { question: items[1].question, answer: items[1].answer },
+    ],
+  })
+  const saved = await edit(pageEdit('faq', 1, { title: 'Frequently Asked Questions' }))
+  assert.equal(data(saved).pages.faq.items.length, 2)
+  assert.equal((await edit(pageEdit('faq', 2, { items: [] }))).statusCode, 200)
+  assert.deepEqual(data(await send('/api/content')).pages.faq.items, [])
+})
+
+test('nested content rejects invalid, empty, and over-limit FAQ and About entries', async () => {
+  const { edit, send } = setup()
+  const invalid = [
+    ['faq', { items: null }],
+    ['faq', { items: [null] }],
+    ['faq', { items: [{ question: 'x', answer: '' }] }],
+    ['faq', { items: [{ question: 'x'.repeat(181), answer: 'y' }] }],
+    ['faq', { items: [{ question: 'x', answer: 'y'.repeat(1601) }] }],
+    ['faq', { items: Array.from({ length: 21 }, () => ({ question: 'x', answer: 'y' })) }],
+    ['about', { processSteps: [{ title: 'Step', description: '  ' }] }],
+    ['about', { materials: [12] }],
+    ['about', { materials: ['a'.repeat(81)] }],
+    ['about', { materials: Array.from({ length: 31 }, () => 'a') }],
+  ]
+  for (const [page, fields] of invalid) {
+    const res = await edit(pageEdit(page, 0, fields))
+    assert.equal(res.statusCode, 400, JSON.stringify([res.statusCode, page]))
+  }
+  assert.equal(data(await send('/api/admin/content', { admin: true })).revision, 0)
+  const result = await edit(pageEdit('about', 0, {
+    storyHeading: ' The studio ', materials: [' Cotton ', 'Wood'],
+    processSteps: [{ title: 'Sketch', description: 'Draw the layout', extra: 'not public' }],
+  }))
+  assert.equal(result.statusCode, 200)
+  assert.deepEqual(data(await send('/api/content')).pages.about, {
+    storyHeading: 'The studio', materials: ['Cotton', 'Wood'],
+    processSteps: [{ title: 'Sketch', description: 'Draw the layout' }],
+  })
+})
+
+test('editable site labels accept HTTPS social links and do not allow executable or credentialed URLs', async () => {
+  const { edit, send } = setup()
+  for (const instagram of ['javascript:alert(1)', 'http://example.test/', 'https://name:pass@example.test/', 'https://example.test/\u0000path', 'https:example.test']) {
+    assert.equal((await edit(pageEdit('site', 0, { instagram }))).statusCode, 400)
+  }
+  assert.equal((await edit(pageEdit('site', 0, {
+    name: 'Craft Studio', instagram: ' HTTPS://example.test/portfolio ', navFaq: 'Questions',
+    photoId: '00000000-0000-0000-0000-000000000000', navigationHtml: '<nav>',
+  }))).statusCode, 200)
+  assert.deepEqual(data(await send('/api/content')).pages.site, {
+    name: 'Craft Studio', instagram: 'HTTPS://example.test/portfolio', navFaq: 'Questions',
+  })
+})
+
+test('page photo is public only by committed reference, survives text edits, and is cleaned up on replace and remove', async () => {
+  const { edit, send, photos } = setup()
+  assert.equal((await edit(pageEdit('showcase', 0, { title: 'Showcase' }, { photo: sample }))).statusCode, 400)
+  assert.equal((await edit(pageEdit('home', 0, { title: 'Hello' }, { photo: sample }))).statusCode, 400)
+  assert.equal((await edit(pageEdit('home', 0, { title: 'Hello', photoAlt: 'A colorful craft' }, { photo: 'a' }))).statusCode, 400)
+  assert.equal(photos.size, 0)
+  const result = await edit(pageEdit('home', 0, { title: 'Hello', photoAlt: 'A colorful craft' }, { photo: sample }))
+  assert.equal(result.statusCode, 200)
+  const id = data(result).pages.home.photoId
+  assert.match(id, /^[a-f0-9-]{36}$/)
+  const photo = await send('/api/content/photo/' + id)
+  assert.equal(photo.statusCode, 200)
+  assert.equal(photo.headers['content-type'], 'image/jpeg')
+  assert.equal(photo.body, sample)
+  assert.equal((await send('/api/admin/content/photo/' + id)).statusCode, 401)
+  assert.equal((await send('/api/admin/content/photo/' + id, { admin: true })).body, sample)
+  const publicPage = data(await send('/api/content')).pages.home
+  assert.deepEqual(publicPage, { title: 'Hello', photoAlt: 'A colorful craft', photoId: id })
+  const textEdit = await edit(pageEdit('home', 1, { title: 'Hello again' }))
+  assert.deepEqual(data(textEdit).pages.home, { title: 'Hello again', photoAlt: 'A colorful craft', photoId: id })
+  const next = await edit(pageEdit('home', 2, { title: 'A new photo', photoAlt: 'A replacement craft' }, { photo: sample }))
+  const nextId = data(next).pages.home.photoId
+  assert.notEqual(nextId, id)
+  assert.equal(photos.has(id), false)
+  assert.equal((await send('/api/content/photo/' + id)).statusCode, 404)
+  assert.equal((await send('/api/content/photo/' + nextId)).body, sample)
+  assert.equal((await edit(pageEdit('home', 3, { title: 'No photo' }, { removePhoto: true }))).statusCode, 200)
+  assert.deepEqual(data(await send('/api/content')).pages.home, { title: 'No photo' })
+  assert.equal(photos.size, 0)
+  assert.equal((await send('/api/content/photo/' + nextId)).statusCode, 404)
+})
+
+test('a competing page photo edit cleans up its upload and preserves the current photo', async () => {
+  const { edit, send, photos, rejectWrite } = setup()
+  const first = await edit(pageEdit('faq', 0, { photoAlt: 'First header' }, { photo: sample }))
+  assert.equal(first.statusCode, 200)
+  const id = data(first).pages.faq.photoId
+  rejectWrite()
+  assert.equal((await edit(pageEdit('faq', 1, { photoAlt: 'Second header' }, { photo: sample }))).statusCode, 409)
+  assert.deepEqual([...photos.keys()], [id])
+  assert.equal((await send('/api/content/photo/' + id)).body, sample)
+})
+
+test('medium and dimensions authored on a published item reach the public detail page', async () => {
+  const { send, edit } = setup()
+  const payload = { ...item, revision: 0, published: true,
+    fields: { ...item.fields, medium: 'Hand-dyed cotton', dimensions: '18 × 18 in' } }
+  assert.equal((await edit(payload)).statusCode, 200)
+  const [published] = data(await send('/api/content')).items
+  assert.equal(published.medium, 'Hand-dyed cotton')
+  assert.equal(published.dimensions, '18 × 18 in')
+  assert.equal((await edit({ ...payload, revision: 1, newItem: false, fields: { ...payload.fields, medium: 'x'.repeat(81) } })).statusCode, 400)
+})
