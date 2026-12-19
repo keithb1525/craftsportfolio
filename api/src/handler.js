@@ -8,6 +8,7 @@
  *   MAIL_FROM               e.g. "Pillow of Faith Crafts <noreply@pillowoffaithcrafts.com>"
  *   DEFAULT_RECIPIENTS      comma-separated, used until the admin saves settings
  *   COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID
+ *   ENABLE_ADMIN_USER_MANAGEMENT  optional; only enabled with pool-scoped IAM
  *   ORIGIN_SECRET_PARAM     SSM parameter name holding the CloudFront origin secret
  *   TURNSTILE_SITE_KEY      optional; enables Turnstile together with:
  *   TURNSTILE_SECRET_PARAM  optional SSM parameter name holding the Turnstile secret
@@ -18,11 +19,13 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3'
 import { SESv2Client } from '@aws-sdk/client-sesv2'
+import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider'
 import { SSMClient, GetParametersCommand } from '@aws-sdk/client-ssm'
 import { createApp } from './app.js'
 import { createDynamoStore } from './store.js'
 import { createSesMailer } from './mailer.js'
 import { createVerifier } from './auth.js'
+import { createCognitoUsers } from './cognito-users.js'
 import { createTurnstileVerifier } from './turnstile.js'
 
 async function loadSecrets(region, names) {
@@ -63,7 +66,13 @@ async function init() {
   const bucket = env.CRAFTS_MEDIA_BUCKET
   const s3 = bucket ? new S3Client({ region }) : null
   const target = id => ({ Bucket: bucket, Key: 'editor-private/crafts/' + id + '.jpg' })
+  const userDirectory = env.ENABLE_ADMIN_USER_MANAGEMENT === 'true' ? createCognitoUsers({
+    userPoolId: env.COGNITO_USER_POOL_ID,
+    // Do not automatically retry a request that may already have sent email.
+    client: new CognitoIdentityProviderClient({ region, maxAttempts: 1 }),
+  }) : null
   return createApp({
+    userDirectory,
     media: s3 && {
       put: (id, Body) => s3.send(new PutObjectCommand({ ...target(id), Body, ContentType: 'image/jpeg' })),
       remove: id => s3.send(new DeleteObjectCommand(target(id))),
