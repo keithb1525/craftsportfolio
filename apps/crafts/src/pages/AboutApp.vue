@@ -1,7 +1,8 @@
 <template>
   <main class="about-page">
 
-    <section class="about-hero" :style="heroStyle">
+    <section class="about-hero" :class="{ 'about-hero--photo': heroPhoto }">
+      <img v-if="heroPhoto" :src="heroPhoto" :alt="text.photoAlt || ''" class="about-banner">
       <div class="about-hero-overlay">
         <h1>{{ name }}</h1>
         <p v-if="tagline" class="about-tagline">{{ tagline }}</p>
@@ -10,11 +11,9 @@
 
     <section class="about-story" :style="storyBgStyle">
       <div class="about-story-inner">
-        <span class="section-label">The Artist</span>
-        <h2>My Story</h2>
-        <!-- story is authored in the repo's content JSON (trusted), not user input -->
-        <p v-if="text.story" style="white-space: pre-wrap">{{ text.story }}</p>
-        <p v-else-if="story" v-html="story"></p>
+        <span class="section-label">{{ text.storyLabel || 'The Artist' }}</span>
+        <h2>{{ text.storyHeading || 'My Story' }}</h2>
+        <p style="white-space: pre-wrap">{{ text.story || story }}</p>
         <div v-if="stats.length" class="about-stats">
           <div class="stat" v-for="s in stats" :key="s.label">
             <span class="stat-value">{{ s.value }}</span>
@@ -26,12 +25,11 @@
 
     <section v-if="processSteps.length" class="about-process">
       <div class="process-header">
-        <span class="section-label">Behind the Scenes</span>
-        <h2>The Process</h2>
+        <span class="section-label">{{ text.processLabel || 'Behind the Scenes' }}</span>
+        <h2>{{ text.processHeading || 'The Process' }}</h2>
       </div>
       <div class="process-grid">
         <div v-for="(step, i) in processSteps" :key="i" class="process-card">
-          <div class="process-image" :style="{ backgroundImage: `url(${step.image})` }" aria-hidden="true"></div>
           <div class="process-card-body">
             <span class="process-step-num">0{{ i + 1 }}</span>
             <h3>{{ step.title }}</h3>
@@ -42,53 +40,50 @@
     </section>
 
     <section v-if="materials.length" class="about-materials" :style="materialsBgStyle">
-      <span class="section-label">What I Work With</span>
-      <h2>Materials &amp; Mediums</h2>
+      <span class="section-label">{{ text.materialsLabel || 'What I Work With' }}</span>
+      <h2>{{ text.materialsHeading || 'Materials & Mediums' }}</h2>
       <div class="materials-list">
         <span v-for="m in materials" :key="m" class="material-tag">{{ m }}</span>
       </div>
     </section>
 
-    <ContactSection />
+    <ContactSection :heading="text.contactHeading || undefined" :subtext="text.contactSubtext || undefined" />
 
   </main>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { pageText } from '../api/content.js'
+import { pageText, pagePhoto } from '../api/content.js'
 import about from '../content/about.json'
 import ContactSection from '../components/ContactSection.vue'
-import { PLACEHOLDERS, img, tintedBg } from '../utils/images.js'
+import { tintedBg } from '../utils/images.js'
 
 const text = pageText('about')
 const name = computed(() => text.value.title ?? about.title ?? 'About the Maker')
 const tagline = computed(() => text.value.intro ?? about.intro ?? '')
 const story   = about.story ?? ''
 
-const heroStyle = {
-  backgroundImage: `linear-gradient(rgba(15,45,74,0.6), rgba(15,45,74,0.75)), url(${img(about.heroImage, PLACEHOLDERS.aboutHero)})`,
-}
-const storyBgStyle     = tintedBg(about.storyBg,     'rgba(240,248,255,0.92)')
+const heroPhoto = pagePhoto('about')
+const storyBgStyle = tintedBg(about.storyBg, 'rgba(240,248,255,0.92)')
 const materialsBgStyle = tintedBg(about.materialsBg, 'rgba(14,116,144,0.88)')
-
 const s = about.stats ?? {}
-const stats = [
-  { value: s.yearsExperience != null ? s.yearsExperience + '+' : null, label: 'Years Creating' },
-  { value: s.piecesMade      != null ? s.piecesMade      + '+' : null, label: 'Pieces Made' },
-  { value: s.materialsCount  != null ? s.materialsCount        : null, label: 'Materials Used' },
-].filter(x => x.value !== null)
-
-const materials = about.materials ?? []
-
-const processSteps = (about.processSteps ?? []).map(p => ({
-  title: p.title ?? '',
-  description: p.description ?? '',
-  image: img(p.image, PLACEHOLDERS.step),
-}))
+const stats = computed(() => [
+  { value: text.value.yearsExperience || (s.yearsExperience != null ? s.yearsExperience + '+' : null), label: text.value.yearsLabel || 'Years Creating' },
+  { value: text.value.piecesMade || (s.piecesMade != null ? s.piecesMade + '+' : null), label: text.value.piecesLabel || 'Pieces Made' },
+  { value: text.value.materialsCount || (s.materialsCount != null ? s.materialsCount + '+' : null), label: text.value.materialsCountLabel || 'Materials Used' },
+].filter(x => x.value !== null))
+const materials = computed(() => text.value.materials ?? about.materials ?? [])
+const processSteps = computed(() => text.value.processSteps ?? about.processSteps ?? [])
 </script>
 
 <style scoped>
+.about-page .about-hero { background: var(--garden-sage, #e6ead8); height: auto; flex-direction: column; padding: clamp(1.5rem,4vw,3.5rem); }
+.about-page .about-hero h1, .about-page .about-tagline { color: var(--garden-ink, #22392e); }
+.about-banner { display: block; width: min(100%, 680px); height: clamp(8rem,24vw,14rem); object-fit: contain; margin: 0 auto 1rem; }
+.about-page :is(.about-story,.process-card,.about-materials) { background: var(--garden-paper, #fffdf7); }
+.about-page :is(.about-materials,.about-materials h2,.about-materials .section-label) { color: var(--garden-ink, #22392e); }
+
 .about-page {
   font-family: 'Lato', sans-serif;
   background: #e0f2fe;

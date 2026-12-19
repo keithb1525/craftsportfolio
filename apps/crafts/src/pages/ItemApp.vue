@@ -2,7 +2,7 @@
   <main v-if="item" class="item-page">
     <div class="item-shell">
       <RouterLink to="/showcase" class="back-link">
-        <span aria-hidden="true">←</span> Back to showcase
+        <span aria-hidden="true">←</span> {{ labels.backLabel || 'Back to showcase' }}
       </RouterLink>
 
       <article class="item-card">
@@ -21,15 +21,15 @@
             decoding="async"
             @error="onPhotoError"
           >
-          <p v-else class="photo-placeholder">No photo available</p>
+          <p v-else class="photo-placeholder">{{ labels.emptyPhoto || 'No photo available' }}</p>
         </div>
 
         <div class="item-details">
-          <RouterLink :to="orderLink" class="inquiry-link">Ask about this piece</RouterLink>
+          <RouterLink :to="orderLink" class="inquiry-link">{{ labels.inquiryLabel || 'Ask about this piece' }}</RouterLink>
           <p v-if="item.description" class="item-description">{{ item.description }}</p>
 
           <dl v-if="specs.length" class="item-specs">
-            <div v-for="spec in specs" :key="spec.label" class="spec">
+            <div v-for="spec in specs" :key="spec.key" class="spec">
               <dt>{{ spec.label }}</dt>
               <dd>{{ spec.value }}</dd>
             </div>
@@ -43,9 +43,10 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { craftItems } from '../api/content.js'
+import { craftItems, pageText } from '../api/content.js'
 
 const route = useRoute()
+const labels = pageText('item')
 
 // The router sends unknown slugs to the 404 page.
 const item = computed(() => craftItems.value.find(i => i.slug === route.params.slug))
@@ -61,9 +62,9 @@ const availabilityClass = computed(() => ({
 }))
 
 const specs = computed(() => [
-  { label: 'Price', value: item.value?.price },
-  { label: 'Medium', value: item.value?.medium },
-  { label: 'Dimensions', value: item.value?.dimensions },
+  { key: 'price', label: labels.value.priceLabel || 'Price', value: item.value?.price },
+  { key: 'medium', label: labels.value.mediumLabel || 'Medium', value: item.value?.medium },
+  { key: 'dimensions', label: labels.value.dimensionsLabel || 'Dimensions', value: item.value?.dimensions },
 ].filter(spec => spec.value))
 
 // Preserve the item name in contact form inquiries.

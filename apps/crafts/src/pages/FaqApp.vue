@@ -1,32 +1,31 @@
 <template>
   <main class="faq-page">
 
-    <section class="faq-hero" :style="heroBgStyle">
+    <section class="faq-hero" :class="{ 'faq-hero--photo': heroPhoto }">
+      <img v-if="heroPhoto" :src="heroPhoto" :alt="text.photoAlt || ''" class="faq-banner">
       <h1>{{ title }}</h1>
       <p>{{ intro }}</p>
     </section>
 
     <section class="faq-list" aria-label="Questions">
+      <p v-if="!faqs.length">{{ text.emptyText || 'Have a question? Get in touch below.' }}</p>
       <div
         v-for="(item, i) in faqs"
         :key="i"
         class="faq-item"
         :class="{ 'faq-item--open': openIndex === i }"
       >
-        <div
+        <button
           :id="`faq-q-${i}`"
           class="faq-question"
-          role="button"
-          tabindex="0"
+          type="button"
           :aria-expanded="openIndex === i"
           :aria-controls="`faq-a-${i}`"
           @click="toggle(i)"
-          @keydown.enter.prevent="toggle(i)"
-          @keydown.space.prevent="toggle(i)"
         >
           <span>{{ item.question }}</span>
           <span class="faq-icon" aria-hidden="true">{{ openIndex === i ? '−' : '+' }}</span>
-        </div>
+        </button>
         <div :id="`faq-a-${i}`" class="faq-answer" role="region" :aria-labelledby="`faq-q-${i}`">
           <p>{{ item.answer }}</p>
         </div>
@@ -34,33 +33,37 @@
     </section>
 
     <section class="faq-cta">
-      <p>Still have questions?</p>
-      <RouterLink to="/contact" class="cta-btn">Get in Touch</RouterLink>
+      <p>{{ text.ctaHeading || 'Still have questions?' }}</p>
+      <RouterLink to="/contact" class="cta-btn">{{ text.ctaButton || 'Get in Touch' }}</RouterLink>
     </section>
 
-    <ContactSection />
+    <ContactSection :heading="text.contactHeading || undefined" :subtext="text.contactSubtext || undefined" />
 
   </main>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
-import { pageText } from '../api/content.js'
+import { computed, ref, watch } from 'vue'
+import { pageText, pagePhoto } from '../api/content.js'
 import faq from '../content/faq.json'
 import ContactSection from '../components/ContactSection.vue'
-import { tintedBg } from '../utils/images.js'
 
 const text = pageText('faq')
 const title = computed(() => text.value.title ?? faq.title ?? 'Frequently Asked Questions')
 const intro = computed(() => text.value.intro || faq.intro || 'Common questions about custom crafts.')
-const faqs  = faq.items ?? []
-const heroBgStyle = tintedBg(faq.heroImage, 'rgba(15,45,74,0.7)')
+const faqs = computed(() => Array.isArray(text.value.items) ? text.value.items : faq.items ?? [])
+const heroPhoto = pagePhoto('faq')
 
 const openIndex = ref(null)
+watch(faqs, () => { openIndex.value = null })
 const toggle = i => { openIndex.value = openIndex.value === i ? null : i }
 </script>
 
 <style scoped>
+.faq-banner { display: block; width: min(100%, 680px); height: clamp(8rem,24vw,14rem); object-fit: contain; margin: 0 auto 1rem; }
+.faq-answer p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.faq-question span:first-child { overflow-wrap: anywhere; min-width: 0; }
+
 .faq-page {
   font-family: 'Lato', sans-serif;
   background: #e0f2fe;
@@ -117,6 +120,7 @@ const toggle = i => { openIndex.value = openIndex.value === i ? null : i }
 }
 
 .faq-question {
+  width: 100%; text-align: left; background: transparent; letter-spacing: normal;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -127,6 +131,7 @@ const toggle = i => { openIndex.value = openIndex.value === i ? null : i }
   user-select: none;
   border-radius: 12px;
 }
+.faq-question:hover { background: transparent; transform: none; }
 .faq-icon {
   font-size: 1.4rem;
   color: #2e86ab;
@@ -135,7 +140,7 @@ const toggle = i => { openIndex.value = openIndex.value === i ? null : i }
   margin-left: 1rem;
   transition: transform 0.3s ease;
 }
-.faq-item--open .faq-icon { transform: rotate(45deg); }
+
 
 .faq-answer {
   max-height: 0;
@@ -145,7 +150,7 @@ const toggle = i => { openIndex.value = openIndex.value === i ? null : i }
   visibility: hidden;
 }
 .faq-item--open .faq-answer {
-  max-height: 300px;
+  max-height: none;
   padding: 0 1.5rem 1.25rem;
   visibility: visible;
 }
