@@ -1,0 +1,31 @@
+name: Check Crafts pull requests
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crafts-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Test API
+        run: npm run test:api
+      - name: Test deployment checks
+        run: node --test tools/smoke-crafts.test.mjs
+      - name: Build Crafts
+        run: npm run build:crafts
