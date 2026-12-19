@@ -1,5 +1,5 @@
 <template>
-  <div id="page-builder">
+  <div id="page-builder" :class="{ 'public-shell': !$route.meta.bare }">
     <template v-if="!$route.meta.bare">
       <a href="#main-content" class="skip-link">Skip to content</a>
       <NavBar :menu-items="site.menu" />
@@ -18,6 +18,16 @@ import FooterComponent from './components/FooterComponent.vue'
 </script>
 
 <style scoped>
+.public-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.public-shell > #main-content { flex: 1 0 auto; }
+
+
 .skip-link {
   position: absolute;
   left: 1rem;
