@@ -1,63 +1,72 @@
 <template>
   <main v-if="item" class="item-page">
+    <div class="item-shell">
+      <RouterLink to="/showcase" class="back-link">
+        <span aria-hidden="true">←</span> Back to showcase
+      </RouterLink>
 
-    <section class="item-hero">
-      <div class="item-image" :style="{ backgroundImage: `url(${image})` }" role="img" :aria-label="item.alt || item.title"></div>
-    </section>
+      <article class="item-card">
+        <header class="item-heading">
+          <p v-if="item.type" class="item-type">{{ item.type }}</p>
+          <h1>{{ item.title }}</h1>
+          <span class="item-status" :class="availabilityClass">{{ availability }}</span>
+        </header>
 
-    <section class="item-detail">
-      <div class="item-detail-inner">
-        <span v-if="item.type" class="item-type">{{ item.type }}</span>
-        <h1>{{ item.title }}</h1>
-        <span class="item-availability" :class="availabilityClass">{{ availability }}</span>
-
-        <div class="item-description">
-          <p>{{ item.description }}</p>
+        <div class="item-photo">
+          <img
+            v-if="showPhoto"
+            :key="item.image"
+            :src="item.image"
+            :alt="item.alt || item.title"
+            decoding="async"
+            @error="onPhotoError"
+          >
+          <p v-else class="photo-placeholder">No photo available</p>
         </div>
 
-        <div class="item-meta">
-          <div class="meta-row" v-if="item.price">
-            <span class="meta-label">Price</span>
-            <span class="meta-value">{{ item.price }}</span>
-          </div>
-          <div class="meta-row" v-if="item.medium">
-            <span class="meta-label">Medium</span>
-            <span class="meta-value">{{ item.medium }}</span>
-          </div>
-          <div class="meta-row" v-if="item.dimensions">
-            <span class="meta-label">Dimensions</span>
-            <span class="meta-value">{{ item.dimensions }}</span>
-          </div>
+        <div class="item-details">
+          <RouterLink :to="orderLink" class="inquiry-link">Ask about this piece</RouterLink>
+          <p v-if="item.description" class="item-description">{{ item.description }}</p>
+
+          <dl v-if="specs.length" class="item-specs">
+            <div v-for="spec in specs" :key="spec.label" class="spec">
+              <dt>{{ spec.label }}</dt>
+              <dd>{{ spec.value }}</dd>
+            </div>
+          </dl>
         </div>
-
-        <RouterLink :to="orderLink" class="order-btn">Ask about this piece</RouterLink>
-      </div>
-    </section>
-
+      </article>
+    </div>
   </main>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { craftItems } from '../api/content.js'
-import { PLACEHOLDERS, img } from '../utils/images.js'
 
 const route = useRoute()
 
-// The router already sends unknown slugs to the 404 page.
+// The router sends unknown slugs to the 404 page.
 const item = computed(() => craftItems.value.find(i => i.slug === route.params.slug))
+const failedPhoto = ref('')
+const showPhoto = computed(() => Boolean(item.value?.image && item.value.image !== failedPhoto.value))
+const onPhotoError = event => { failedPhoto.value = event.currentTarget.getAttribute('src') }
 
-const image        = computed(() => img(item.value?.image, PLACEHOLDERS.wide))
-const availability = computed(() => item.value?.availability ?? 'Available')
-
+const availability = computed(() => item.value?.availability || 'Available')
 const availabilityClass = computed(() => ({
-  'avail--available':  availability.value === 'Available',
-  'avail--sold':       availability.value === 'Sold',
-  'avail--commission': availability.value === 'Commission Only',
+  'status--available': availability.value === 'Available',
+  'status--sold': availability.value === 'Sold',
+  'status--commission': availability.value === 'Commission Only',
 }))
 
-// Drupal linked to the contact webform; now the contact page, with the subject filled in.
+const specs = computed(() => [
+  { label: 'Price', value: item.value?.price },
+  { label: 'Medium', value: item.value?.medium },
+  { label: 'Dimensions', value: item.value?.dimensions },
+].filter(spec => spec.value))
+
+// Preserve the item name in contact form inquiries.
 const orderLink = computed(() => ({
   path: '/contact',
   query: { subject: `Order request: ${item.value?.title ?? ''}` },
@@ -66,111 +75,153 @@ const orderLink = computed(() => ({
 
 <style scoped>
 .item-page {
-  font-family: 'Lato', sans-serif;
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(0.75rem, 4vw, 2.5rem) clamp(2rem, 6vw, 4rem);
   background: #e0f2fe;
-  min-height: 100vh;
 }
 
-.item-hero { margin: 0 var(--app-margin); }
-.item-image {
-  height: 60vh;
-  background-size: cover;
-  background-position: center;
-  border-radius: 0 0 24px 24px;
+.item-shell {
+  max-width: 70rem;
+  margin-inline: auto;
 }
 
-.item-detail {
-  margin: 2.5rem var(--app-margin) 4rem;
-  background: #f0f8ff;
-  border-radius: 20px;
-  padding: 3rem;
-  box-shadow: 0 2px 16px rgba(15,45,74,0.08);
+.back-link {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: 0.5rem;
+  color: #1a5276;
+  font-size: 0.9rem;
+  font-weight: 650;
 }
-.item-detail-inner { max-width: 680px; }
+
+.item-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "photo heading" "photo details";
+  column-gap: clamp(1.5rem, 4vw, 3.25rem);
+  row-gap: 1.1rem;
+  align-items: start;
+  padding: clamp(1.4rem, 3vw, 2.3rem);
+  border: 1px solid #c5deeb;
+  border-radius: 1.25rem;
+  background: #f9fcff;
+  box-shadow: 0 8px 28px rgb(15 45 74 / 7%);
+  overflow-wrap: anywhere;
+}
+
+.item-heading { grid-area: heading; }
+.item-photo { grid-area: photo; }
+.item-details { grid-area: details; }
+
+.item-photo {
+  display: grid;
+  place-items: center;
+  block-size: clamp(15rem, min(34vw, 58vh), 28rem);
+  min-inline-size: 0;
+  padding: clamp(0.45rem, 1.2vw, 0.85rem);
+  border: 1px solid #d4e5ef;
+  border-radius: 1rem;
+  background: #edf4f8;
+}
+
+.item-photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  object-fit: scale-down;
+  border-radius: 0.4rem;
+}
+
+.photo-placeholder {
+  margin: 0;
+  color: #405773;
+  font-size: 0.9rem;
+  text-align: center;
+}
 
 .item-type {
-  display: inline-block;
-  background: #2e86ab;
-  color: #f0f8ff;
-  font-size: 0.72rem;
-  letter-spacing: 2px;
+  margin: 0 0 0.45rem;
+  color: #28607d;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
-  padding: 0.3rem 0.8rem;
-  border-radius: 50px;
-  margin-bottom: 1rem;
 }
 
 h1 {
-  font-family: 'Playfair Display', serif;
-  font-size: clamp(1.8rem, 3vw, 2.8rem);
-  font-weight: 400;
-  color: #0f2d4a;
-  margin: 0.5rem 0 1rem;
+  margin: 0 0 0.75rem;
+  font: 500 clamp(1.8rem, 1.3rem + 1.5vw, 2.85rem)/1.12 'Playfair Display', Georgia, serif;
 }
 
-.item-availability {
+.item-status {
   display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #e6edf4;
+  color: #253a4f;
   font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  padding: 0.25rem 0.75rem;
-  border-radius: 50px;
-  margin-bottom: 1.5rem;
+  font-weight: 700;
 }
-.avail--available { background: #d1fae5; color: #065f46; }
-.avail--sold      { background: #fee2e2; color: #991b1b; }
-.avail--commission{ background: #fef3c7; color: #92400e; }
+.status--available { background: #d1fae5; color: #065f46; }
+.status--sold { background: #fee2e2; color: #991b1b; }
+.status--commission { background: #fef3c7; color: #92400e; }
 
-.item-description p {
-  font-size: 1.05rem;
-  line-height: 1.9;
-  color: #1e3a5f;
-  margin-bottom: 2rem;
+.inquiry-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.55rem 1.05rem;
+  border-radius: 0.65rem;
+  color: #fff;
+  background: #155774;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
 }
 
-.item-meta {
-  border-top: 1px solid #bde0f0;
-  border-bottom: 1px solid #bde0f0;
-  padding: 1.25rem 0;
-  margin-bottom: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-.meta-row { display: flex; gap: 1rem; }
-.meta-label {
-  font-size: 0.8rem;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: #2e86ab;
-  font-weight: 600;
-  min-width: 100px;
-}
-.meta-value { color: #0f2d4a; font-size: 0.95rem; }
-
-.order-btn {
-  display: inline-block;
-  background: #2e86ab;
-  color: #f0f8ff;
-  padding: 0.9rem 2.5rem;
-  border-radius: 50px;
+.inquiry-link:hover {
+  color: #fff;
+  background: #0f4057;
   text-decoration: none;
-  font-size: 0.9rem;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  font-weight: 600;
-  transition: background 0.2s, transform 0.2s;
-  box-shadow: 0 4px 16px rgba(14,116,144,0.3);
 }
-.order-btn:hover { background: #0e7490; color: #f0f8ff; text-decoration: none; transform: translateY(-2px); }
 
-@media (max-width: 1200px) {
-  .item-hero, .item-detail { margin-left: var(--app-margin); margin-right: var(--app-margin); }
+.item-description {
+  margin: 1rem 0 0;
+  color: #294560;
+  line-height: 1.65;
+  white-space: pre-line;
 }
-@media (max-width: 768px) {
-  .item-hero { margin: 0; }
-  .item-image { border-radius: 0; height: 45vw; }
-  .item-detail { margin: 1rem; padding: 1.5rem; }
+
+.item-specs {
+  margin: 1rem 0 0;
+  border-top: 1px solid #d4e5ef;
+}
+
+.spec {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.38fr) minmax(0, 1fr);
+  gap: 0.7rem;
+  padding-block: 0.45rem;
+  border-bottom: 1px solid #d4e5ef;
+}
+.spec dt { color: #405773; font-weight: 700; }
+.spec dd { margin: 0; color: #0f2d4a; }
+
+@media (max-width: 45rem) {
+  .item-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "heading" "photo" "details";
+    row-gap: 0.85rem;
+    padding: clamp(0.85rem, 4vw, 1.4rem);
+  }
+  .item-photo { block-size: clamp(9rem, min(54vw, 37vh), 19rem); }
+  .inquiry-link { width: 100%; }
 }
 </style>
