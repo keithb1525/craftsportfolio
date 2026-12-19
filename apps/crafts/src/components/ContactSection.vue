@@ -29,9 +29,9 @@
         <div v-if="siteKey" ref="turnstileEl" class="turnstile"></div>
 
         <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
-        <button type="submit" :disabled="submitting">{{ submitting ? 'Sending…' : 'Send Message' }}</button>
+        <button type="submit" :disabled="submitting">{{ submitting ? 'Sending…' : contactCopy.button || 'Send Message' }}</button>
       </form>
-      <p v-else class="form-success" role="status">✦ Message sent! I'll be in touch soon.</p>
+      <p v-else class="form-success" role="status">{{ contactCopy.successText || 'Thanks! Your message was received.' }}</p>
     </template>
   </section>
 </template>
@@ -39,6 +39,9 @@
 <script setup>
 import { ref, useId, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { getContactStatus, submitContact } from '../api/contact.js'
+import { pageText } from '../api/content.js'
+
+const contactCopy = pageText('contact')
 import { loadTurnstile } from '../utils/turnstile.js'
 
 const props = defineProps({
